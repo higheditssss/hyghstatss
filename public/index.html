@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>HighStats — Kick Live Counter</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Syne:wght@400;800&family=Orbitron:wght@700&family=Rajdhani:wght@700&family=Teko:wght@600&family=Black+Ops+One&family=Russo+One&family=Press+Start+2P&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#53fc18;--dark:#080c07;--s:#0f160d;--s2:#141d11;
+  --b:rgba(83,252,24,0.14);--b2:rgba(83,252,24,0.28);
+  --t:#e8f5e0;--m:rgba(232,245,224,0.42);
+  --glow:0 0 28px rgba(83,252,24,.35),0 0 56px rgba(83,252,24,.12);
+  --gs:0 0 10px rgba(83,252,24,.45);
+  --fd:'Bebas Neue',sans-serif;
+}
+html,body{background:var(--dark);color:var(--t);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;opacity:.4;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.05) 2px,rgba(0,0,0,.05) 4px);pointer-events:none;z-index:9998;}
+.bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(83,252,24,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(83,252,24,.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;}
+.bg-glow{position:fixed;top:-25%;left:50%;transform:translateX(-50%);width:90vw;height:70vh;background:radial-gradient(ellipse,rgba(83,252,24,.055) 0%,transparent 68%);pointer-events:none;}
+nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:15px 36px;border-bottom:1px solid var(--b);background:rgba(8,12,7,.9);backdrop-filter:blur(18px);gap:12px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:.08em;color:var(--g);text-shadow:var(--gs);text-decoration:none;flex-shrink:0;}
+.logo span{color:var(--t);}
+.nav-r{display:flex;align-items:center;gap:10px;}
+.nav-tag{font-family:'Space Mono',monospace;font-size:.58rem;color:var(--g);border:1px solid var(--g);padding:3px 9px;letter-spacing:.12em;text-transform:uppercase;animation:pb 2s ease-in-out infinite;}
+@keyframes pb{0%,100%{box-shadow:none}50%{box-shadow:var(--gs)}}
+select.fsel{background:var(--s2);border:1px solid var(--b2);color:var(--t);font-family:'Space Mono',monospace;font-size:.62rem;padding:4px 8px;cursor:pointer;outline:none;transition:border-color .2s;}
+select.fsel:focus{border-color:var(--g);}
+select.fsel option{background:#0f160d;}
+.flbl{font-family:'Space Mono',monospace;font-size:.58rem;color:var(--m);letter-spacing:.1em;text-transform:uppercase;}
+main{padding-top:88px;min-height:100vh;}
+@keyframes fu{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.hero{text-align:center;padding:70px 20px 50px;}
+.eyebrow{font-family:'Space Mono',monospace;font-size:.66rem;letter-spacing:.26em;color:var(--g);text-transform:uppercase;margin-bottom:14px;opacity:0;animation:fu .6s .1s ease both;}
+.hero h1{font-family:var(--fd);font-size:clamp(3rem,10vw,7.5rem);letter-spacing:.04em;line-height:.88;color:var(--t);text-transform:uppercase;opacity:0;animation:fu .7s .2s ease both;}
+.hero h1 .ac{color:var(--g);text-shadow:var(--glow);}
+.hero-sub{margin-top:16px;font-size:.86rem;color:var(--m);opacity:0;animation:fu .7s .32s ease both;}
+.swrap{max-width:520px;margin:42px auto 0;opacity:0;animation:fu .7s .42s ease both;}
+.sbox{display:flex;border:1px solid var(--b);background:var(--s);overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+.sbox:focus-within{border-color:var(--g);box-shadow:var(--gs);}
+.sbox input{flex:1;background:transparent;border:none;outline:none;padding:14px 18px;font-family:'Space Mono',monospace;font-size:.86rem;color:var(--t);letter-spacing:.05em;}
+.sbox input::placeholder{color:var(--m);}
+.sbtn{background:var(--g);border:none;color:var(--dark);padding:0 26px;font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:.12em;cursor:pointer;transition:background .2s;}
+.sbtn:hover{background:#6dff30;}
+.hint{margin-top:10px;font-size:.68rem;color:var(--m);font-family:'Space Mono',monospace;text-align:center;}
+.hint a{color:var(--g);cursor:pointer;text-decoration:none;}
+.hint a:hover{text-decoration:underline;}
+.recent{display:none;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px;}
+.rtag{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--m);border:1px solid var(--b);padding:4px 10px;cursor:pointer;transition:color .2s,border-color .2s;}
+.rtag:hover{color:var(--g);border-color:var(--b2);}
+.err{max-width:920px;margin:0 auto 20px;padding:20px 26px;font-family:'Space Mono',monospace;font-size:.75rem;color:#ff6060;border:1px solid rgba(255,60,60,.22);background:rgba(255,40,40,.04);display:none;}
+.err.on{display:block;animation:fu .4s ease both;}
+.stats{max-width:920px;margin:0 auto;padding:28px 20px 80px;display:none;}
+.stats.on{display:block;animation:fu .5s ease both;}
+.pcard{display:flex;align-items:center;gap:20px;padding:24px 28px;border:1px solid var(--b);background:var(--s);margin-bottom:20px;position:relative;overflow:hidden;}
+.pcard::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--g);box-shadow:var(--gs);}
+.cdeco{position:absolute;top:0;right:0;width:32px;height:32px;border-top:2px solid rgba(83,252,24,.25);border-right:2px solid rgba(83,252,24,.25);}
+.av{width:56px;height:56px;border-radius:50%;border:2px solid var(--g);box-shadow:var(--gs);background:var(--s2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:var(--g);overflow:hidden;}
+.av img{width:100%;height:100%;object-fit:cover;}
+.pinfo{flex:1;}
+.pname{font-family:var(--fd);font-size:1.7rem;letter-spacing:.05em;color:var(--t);}
+.pmeta{font-family:'Space Mono',monospace;font-size:.66rem;color:var(--m);margin-top:2px;}
+.live-b{display:inline-flex;align-items:center;gap:5px;background:rgba(255,40,40,.1);border:1px solid rgba(255,40,40,.35);color:#ff4040;padding:4px 11px;font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.14em;}
+.ldot{width:6px;height:6px;background:#ff4040;border-radius:50%;animation:bl 1s ease infinite;}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.1}}
+.off-b{display:inline-flex;align-items:center;gap:5px;background:rgba(83,252,24,.05);border:1px solid var(--b);color:var(--m);padding:4px 11px;font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.14em;}
+.fcard{border:1px solid rgba(83,252,24,.3);background:var(--s);padding:36px 36px 26px;text-align:center;position:relative;overflow:hidden;margin-bottom:20px;}
+.fcard::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 110%,rgba(83,252,24,.07) 0%,transparent 65%);pointer-events:none;}
+.fc-label{font-family:'Space Mono',monospace;font-size:.66rem;letter-spacing:.28em;color:var(--g);text-transform:uppercase;margin-bottom:12px;}
+.fc-num{font-family:var(--fd);font-size:clamp(4rem,13vw,9rem);letter-spacing:.03em;color:var(--t);line-height:1;text-shadow:0 0 40px rgba(83,252,24,.2);transition:color .4s,text-shadow .4s;}
+.fc-num.flash{color:var(--g);text-shadow:var(--glow);}
+.fc-sub{font-family:'Space Mono',monospace;font-size:.64rem;color:var(--m);letter-spacing:.1em;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:7px;}
+.pdot{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 6px var(--g);display:inline-block;animation:pdp 1.5s ease-in-out infinite;}
+@keyframes pdp{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+.fbtns{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap;}
+.rbtn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--b);color:var(--m);padding:8px 18px;font-family:'Space Mono',monospace;font-size:.63rem;letter-spacing:.1em;cursor:pointer;transition:border-color .2s,color .2s,box-shadow .2s;}
+.rbtn:hover{border-color:var(--g);color:var(--g);box-shadow:var(--gs);}
+.spin{animation:sp .85s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ovbtn{display:inline-flex;align-items:center;gap:7px;background:rgba(83,252,24,.1);border:1px solid var(--g);color:var(--g);padding:8px 18px;font-family:'Space Mono',monospace;font-size:.63rem;letter-spacing:.1em;cursor:pointer;transition:background .2s,box-shadow .2s;}
+.ovbtn:hover{background:rgba(83,252,24,.2);box-shadow:var(--gs);}
+.pollrow{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.pollrow span{font-family:'Space Mono',monospace;font-size:.56rem;color:var(--m);letter-spacing:.1em;}
+.pbtn{font-family:'Space Mono',monospace;font-size:.56rem;color:var(--m);background:transparent;border:1px solid var(--b);padding:3px 9px;cursor:pointer;transition:color .2s,border-color .2s;}
+.pbtn:hover,.pbtn.on{color:var(--g);border-color:var(--g);}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-bottom:20px;}
+.sc{border:1px solid var(--b);background:var(--s);padding:20px 24px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+.sc:hover{border-color:var(--b2);transform:translateY(-2px);}
+.sc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g),transparent);opacity:0;transition:opacity .3s;}
+.sc:hover::after{opacity:.4;}
+.slbl{font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.16em;color:var(--m);text-transform:uppercase;margin-bottom:7px;}
+.sval{font-family:var(--fd);font-size:2.3rem;letter-spacing:.03em;color:var(--g);text-shadow:var(--gs);line-height:1;}
+.ssub{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--m);margin-top:5px;}
+.sico{position:absolute;top:14px;right:16px;font-size:1.2rem;opacity:.1;}
+.acard{border:1px solid var(--b);background:var(--s);padding:24px 26px;margin-bottom:20px;}
+.stitle{font-family:'Space Mono',monospace;font-size:.63rem;letter-spacing:.2em;color:var(--g);text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:10px;}
+.stitle::after{content:'';flex:1;height:1px;background:var(--b);}
+.bars{display:flex;align-items:flex-end;gap:5px;height:68px;}
+.bar{flex:1;background:rgba(83,252,24,.12);border-top:2px solid rgba(83,252,24,.4);cursor:pointer;transition:background .2s;}
+.bar:hover{background:rgba(83,252,24,.26);}
+.blbls{display:flex;gap:5px;margin-top:7px;}
+.bday{flex:1;font-family:'Space Mono',monospace;font-size:.5rem;color:var(--m);text-align:center;}
+footer{border-top:1px solid var(--b);text-align:center;padding:26px;font-family:'Space Mono',monospace;font-size:.58rem;color:var(--m);letter-spacing:.1em;}
+footer a{color:var(--g);text-decoration:none;}
+.modal{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.9);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px;}
+.modal.open{display:flex;animation:fu .3s ease both;}
+.mpanel{background:var(--s);border:1px solid var(--b2);max-width:700px;width:100%;max-height:92vh;overflow-y:auto;}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--b);}
+.mtitle{font-family:'Bebas Neue',sans-serif;font-size:1.35rem;letter-spacing:.08em;color:var(--g);}
+.xbtn{background:transparent;border:1px solid var(--b);color:var(--m);width:30px;height:30px;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:border-color .2s,color .2s;}
+.xbtn:hover{border-color:var(--g);color:var(--g);}
+.mbody{padding:22px;}
+.presets{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap;}
+.pset{background:var(--s2);border:1px solid var(--b);color:var(--m);padding:5px 12px;font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.08em;cursor:pointer;transition:border-color .2s,color .2s;}
+.pset:hover,.pset.on{border-color:var(--g);color:var(--g);}
+.pvlbl{font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.18em;color:var(--m);text-transform:uppercase;margin-bottom:9px;}
+.pvframe{background:#0a0a0a;border:1px solid var(--b);min-height:100px;display:flex;align-items:center;justify-content:center;padding:18px;margin-bottom:18px;position:relative;}
+.pvframe::before{content:'PREVIEW';position:absolute;top:5px;left:7px;font-family:'Space Mono',monospace;font-size:.48rem;color:rgba(255,255,255,.12);letter-spacing:.12em;}
+.widget{display:inline-flex;align-items:center;gap:12px;padding:12px 22px;transition:all .25s;}
+.wdot{width:7px;height:7px;border-radius:50%;animation:bl 1.2s ease infinite;flex-shrink:0;}
+.wcol{display:flex;flex-direction:column;gap:2px;}
+.wlbl{font-family:'Space Mono',monospace;font-size:.52rem;letter-spacing:.2em;text-transform:uppercase;}
+.wnum{line-height:1;letter-spacing:.04em;}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:16px;}
+.cg{display:flex;flex-direction:column;gap:4px;}
+.clbl{font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:.13em;color:var(--m);text-transform:uppercase;}
+.ci,.cs{background:var(--s2);border:1px solid var(--b);color:var(--t);padding:6px 9px;outline:none;font-family:'Space Mono',monospace;font-size:.7rem;transition:border-color .2s;width:100%;}
+.ci:focus,.cs:focus{border-color:var(--g);}
+.cs option{background:#0f160d;}
+input[type=color].ci{padding:2px 4px;height:32px;cursor:pointer;}
+input[type=range].ci{padding:0;height:32px;accent-color:var(--g);}
+.urlbox{border:1px solid var(--b);background:var(--s2);padding:14px;margin-top:16px;}
+.urlttl{font-family:'Space Mono',monospace;font-size:.56rem;letter-spacing:.15em;color:var(--g);text-transform:uppercase;margin-bottom:9px;}
+.urlrow{display:flex;gap:7px;}
+.urld{flex:1;background:var(--dark);border:1px solid var(--b);color:var(--m);padding:7px 11px;font-family:'Space Mono',monospace;font-size:.58rem;word-break:break-all;line-height:1.5;}
+.cbtn{background:var(--g);border:none;color:var(--dark);padding:0 14px;font-family:'Bebas Neue',sans-serif;font-size:.9rem;letter-spacing:.1em;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.cbtn:hover{background:#6dff30;}
+.urlhint{font-family:'Space Mono',monospace;font-size:.56rem;color:var(--m);margin-top:7px;line-height:1.7;}
+@media(max-width:600px){
+  nav{padding:12px 16px;}
+  .pcard{flex-direction:column;text-align:center;padding:18px 14px;}
+  .pcard::before{width:100%;height:4px;}
+  .grid{grid-template-columns:1fr 1fr;}
+  .fcard{padding:26px 16px 22px;}
+  .ctrls{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<nav>
+  <a class="logo" href="#"><span>HIGH</span>STATS</a>
+  <div class="nav-r">
+    <span class="flbl">Font:</span>
+    <select class="fsel" id="gfont">
+      <option value="'Bebas Neue',sans-serif">Bebas Neue</option>
+      <option value="'Orbitron',sans-serif">Orbitron</option>
+      <option value="'Rajdhani',sans-serif">Rajdhani</option>
+      <option value="'Teko',sans-serif">Teko</option>
+      <option value="'Black Ops One',sans-serif">Black Ops</option>
+      <option value="'Russo One',sans-serif">Russo One</option>
+      <option value="'Press Start 2P',monospace">8-Bit</option>
+    </select>
+    <span class="nav-tag">&#9679; LIVE</span>
+  </div>
+</nav>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">// Kick Streamer Analytics</p>
+    <h1>Track your<br/><span class="ac">Kick Stats</span><br/>in realtime</h1>
+    <p class="hero-sub">Followers &middot; Live Status &middot; OBS Overlay &middot; Auto Polling</p>
+    <div class="swrap">
+      <div class="sbox">
+        <input type="text" id="inp" placeholder="Enter Kick username..." autocomplete="off" spellcheck="false"/>
+        <button class="sbtn" id="sbtn">SEARCH</button>
+      </div>
+      <p class="hint">Try: <a onclick="go('xqc')">xqc</a> &middot; <a onclick="go('hasanabi')">hasanabi</a> &middot; <a onclick="go('trainwreckstv')">trainwreckstv</a> &middot; <a onclick="go('adin')">adin</a></p>
+    </div>
+    <div class="recent" id="recent"></div>
+  </section>
+
+  <div class="err" id="err"></div>
+
+  <section class="stats" id="stats">
+    <div class="pcard">
+      <div class="cdeco"></div>
+      <div class="av" id="av"></div>
+      <div class="pinfo">
+        <div class="pname" id="pname"></div>
+        <div class="pmeta" id="pmeta"></div>
+      </div>
+      <div id="lstatus"></div>
+    </div>
+
+    <div class="fcard">
+      <div class="cdeco"></div>
+      <div class="fc-label">// Total Followers</div>
+      <div class="fc-num" id="fnum">0</div>
+      <div class="fc-sub">
+        <span class="pdot"></span>
+        <span id="fup">waiting...</span>
+      </div>
+      <div class="fbtns">
+        <button class="rbtn" id="rbtn"><span id="rico">&#8635;</span> REFRESH</button>
+        <button class="ovbtn" onclick="openModal()">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2 4a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V4zm2 0v8h12V4H4zm3 11h6v1H7v-1z"/></svg>
+          OBS OVERLAY
+        </button>
+      </div>
+      <div class="pollrow">
+        <span>FOLLOWERS POLL:</span>
+        <button class="pbtn on" data-s="3" onclick="setPoll(3,this)">3s</button>
+        <button class="pbtn" data-s="5" onclick="setPoll(5,this)">5s</button>
+        <button class="pbtn" data-s="10" onclick="setPoll(10,this)">10s</button>
+        <button class="pbtn" data-s="0" onclick="setPoll(0,this)">OFF</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="sc"><div class="sico">&#128101;</div><div class="slbl">Followers</div><div class="sval" id="sv1">0</div><div class="ssub" id="ss1">total</div></div>
+      <div class="sc"><div class="sico">&#9654;</div><div class="slbl">Subscribers</div><div class="sval" id="sv2">&#8212;</div><div class="ssub">active subs</div></div>
+      <div class="sc"><div class="sico">&#127916;</div><div class="slbl">Past Streams</div><div class="sval" id="sv3">0</div><div class="ssub">recorded</div></div>
+      <div class="sc"><div class="sico">&#128065;</div><div class="slbl">Viewers</div><div class="sval" id="sv4">0</div><div class="ssub" id="ss4">current</div></div>
+    </div>
+
+    <div class="acard">
+      <div class="stitle">Weekly Activity</div>
+      <div class="bars" id="bars"></div>
+      <div class="blbls" id="blbls"></div>
+    </div>
+  </section>
+</main>
+
+<footer>HIGHSTATS &nbsp;&middot;&nbsp; Kick Follower Counter &nbsp;&middot;&nbsp; <a href="https://kick.com" target="_blank">kick.com</a></footer>
+
+<div class="modal" id="modal">
+  <div class="mpanel">
+    <div class="mhead">
+      <span class="mtitle">OBS Overlay</span>
+      <button class="xbtn" onclick="closeModal()">&#10005;</button>
+    </div>
+    <div class="mbody">
+      <div class="pvlbl">Preview</div>
+      <div class="pvframe">
+        <div id="pw" style="display:inline-block;padding:8px 0;">
+          <div id="wnum" style="font-family:'Bebas Neue',sans-serif;font-size:4rem;line-height:1;color:#53fc18;text-shadow:0 0 20px rgba(83,252,24,0.6);letter-spacing:.04em;">0</div>
+        </div>
+      </div>
+      <div class="ctrls">
+        <div class="cg"><span class="clbl">Font</span>
+          <select class="cs" id="ovf">
+            <option value="Bebas Neue">Bebas Neue</option>
+            <option value="Orbitron">Orbitron</option>
+            <option value="Rajdhani">Rajdhani</option>
+            <option value="Teko">Teko</option>
+            <option value="Black Ops One">Black Ops</option>
+            <option value="Russo One">Russo One</option>
+            <option value="Press Start 2P">8-Bit</option>
+          </select>
+        </div>
+        <div class="cg"><span class="clbl">Size: <span id="szv">4rem</span></span>
+          <input type="range" class="ci" id="ovsz" min="1.5" max="8" step="0.5" value="4"/>
+        </div>
+        <div class="cg"><span class="clbl">Color</span>
+          <input type="color" class="ci" id="ovc" value="#53fc18"/>
+        </div>
+        <div class="cg"><span class="clbl">Glow</span>
+          <select class="cs" id="ovglow">
+            <option value="1">On</option>
+            <option value="0">Off</option>
+          </select>
+        </div>
+      </div>
+      <div class="urlbox">
+        <div class="urlttl">// OBS Browser Source URL</div>
+        <div class="urlrow">
+          <div class="urld" id="urld">Search a streamer first</div>
+          <button class="cbtn" id="cbtn" onclick="copyUrl()">COPY</button>
+        </div>
+        <div class="urlhint">
+          OBS &rarr; Add Source &rarr; Browser &rarr; paste URL<br/>
+          Width: <b style="color:var(--g)">300</b> &middot; Height: <b style="color:var(--g)">80</b> &middot; enable "Allow transparency"
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var CU = null;
+var CF = 0;
+var POLLSECS = 3;
+var pollTimer = null;
+var RS = [];
+try { RS = JSON.parse(localStorage.getItem('hs_r') || '[]'); } catch(e) {}
+
+// Font switcher
+document.getElementById('gfont').addEventListener('change', function() {
+  document.documentElement.style.setProperty('--fd', this.value);
+});
+
+// Animate counter
+function anim(el, to, dur) {
+  dur = dur || 800;
+  var s = performance.now();
+  var from = parseInt(el.textContent.replace(/\D/g, '')) || 0;
+  var t = parseInt(to) || 0;
+  if (from === t) { el.textContent = t.toLocaleString(); return; }
+  function step(n) {
+    var p = Math.min((n - s) / dur, 1);
+    var e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (t - from) * e).toLocaleString();
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// hex + alpha -> rgba (no template literals)
+function hA(hex, a) {
+  if (!hex || hex.length < 7) return 'rgba(83,252,24,' + a + ')';
+  var r = parseInt(hex.slice(1,3), 16);
+  var g = parseInt(hex.slice(3,5), 16);
+  var b = parseInt(hex.slice(5,7), 16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+}
+
+// Recent searches
+function saveR(u) {
+  RS = [u].concat(RS.filter(function(x) { return x !== u; })).slice(0, 5);
+  try { localStorage.setItem('hs_r', JSON.stringify(RS)); } catch(e) {}
+  drawR();
+}
+function drawR() {
+  var w = document.getElementById('recent');
+  if (!RS.length) { w.style.display = 'none'; return; }
+  w.style.display = 'flex';
+  w.innerHTML = '';
+  var lbl = document.createElement('span');
+  lbl.className = 'rtag';
+  lbl.style.cssText = 'pointer-events:none;border:none;color:var(--m)';
+  lbl.textContent = 'RECENT:';
+  w.appendChild(lbl);
+  RS.forEach(function(u) {
+    var t = document.createElement('span');
+    t.className = 'rtag';
+    t.textContent = u;
+    t.onclick = function() { go(u); };
+    w.appendChild(t);
+  });
+}
+
+// ── FETCH via our own /api/kick proxy (Vercel Edge Function)
+function fetchKick(user) {
+  var slug = user.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  // Use our serverless proxy — no CORS issues
+  return fetch('/api/kick?user=' + encodeURIComponent(slug))
+    .then(function(r) {
+      if (!r.ok) throw new Error('api ' + r.status);
+      return r.json();
+    })
+    .then(function(j) {
+      if (!j || typeof j.followers_count === 'undefined') throw new Error('bad data');
+      return j;
+    });
+}
+
+// ── RENDER
+function render(d) {
+  var name = (d.user && d.user.username) ? d.user.username : (d.slug || CU);
+  var newF = d.followers_count || 0;
+
+  if (newF !== CF) {
+    CF = newF;
+    anim(document.getElementById('fnum'), CF, 900);
+    anim(document.getElementById('sv1'), CF, 900);
+    var el = document.getElementById('fnum');
+    el.classList.add('flash');
+    setTimeout(function() { el.classList.remove('flash'); }, 500);
+  }
+
+  document.getElementById('pname').textContent = name;
+  document.getElementById('pmeta').textContent = 'kick.com/' + (d.slug || CU) + '  \u00b7  ID: ' + (d.id || '?');
+
+  var av = document.getElementById('av');
+  var pic = (d.user && d.user.profile_pic) ? d.user.profile_pic : null;
+  if (pic) {
+    var img = document.createElement('img');
+    img.src = pic;
+    img.alt = name;
+    img.onerror = function() { av.textContent = name[0].toUpperCase(); };
+    av.innerHTML = '';
+    av.appendChild(img);
+  } else {
+    av.textContent = name[0].toUpperCase();
+  }
+
+  var live = !!d.livestream;
+  if (live) {
+    document.getElementById('lstatus').innerHTML = '<div class="live-b"><div class="ldot"></div>LIVE NOW</div>';
+  } else {
+    document.getElementById('lstatus').innerHTML = '<div class="off-b">&#9679; OFFLINE</div>';
+  }
+
+  document.getElementById('fup').textContent = 'updated ' + new Date().toLocaleTimeString();
+
+  var subs = (d.subscription_enabled && d.subscribers_count != null) ? d.subscribers_count : null;
+  if (subs !== null) {
+    anim(document.getElementById('sv2'), subs);
+  } else {
+    document.getElementById('sv2').textContent = '—';
+  }
+  anim(document.getElementById('sv3'), d.previous_livestreams_count || 0);
+  var vw = live ? ((d.livestream && d.livestream.viewer_count) || 0) : 0;
+  anim(document.getElementById('sv4'), vw);
+  document.getElementById('ss4').textContent = live ? 'live viewers' : 'offline';
+
+  drawBars(name);
+  document.getElementById('wnum').textContent = CF.toLocaleString();
+  buildUrl();
+}
+
+function drawBars(seed) {
+  var h = 0;
+  for (var i = 0; i < seed.length; i++) h = ((h << 5) - h) + seed.charCodeAt(i);
+  var days = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  var vals = days.map(function(_, i) { return Math.round((Math.abs(Math.sin((h + i * 7) * 0.3)) * 0.7 + 0.1) * 100); });
+  var mx = Math.max.apply(null, vals);
+  var bc = document.getElementById('bars');
+  var bl = document.getElementById('blbls');
+  bc.innerHTML = '';
+  bl.innerHTML = '';
+  days.forEach(function(d, i) {
+    var b = document.createElement('div');
+    b.className = 'bar';
+    b.style.height = Math.round((vals[i] / mx) * 100) + '%';
+    b.title = d + ': ' + vals[i] + '%';
+    setTimeout(function(el) { return function() { el.style.transition = 'height .5s ease'; }; }(b), i * 50);
+    bc.appendChild(b);
+    var l = document.createElement('div');
+    l.className = 'bday';
+    l.textContent = d;
+    bl.appendChild(l);
+  });
+}
+
+// ── POLLING — only followers, fast & lightweight
+function fetchFollowersOnly(user) {
+  var slug = user.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  return fetch('/api/kick?user=' + encodeURIComponent(slug))
+    .then(function(r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function(j) {
+      if (j && typeof j.followers_count !== 'undefined') return j.followers_count;
+      throw new Error('no fc');
+    });
+}
+
+function updateFollowersDisplay(count) {
+  if (count === CF) return; // no change, skip
+  var prev = CF;
+  CF = count;
+  anim(document.getElementById('fnum'), CF, 600);
+  anim(document.getElementById('sv1'), CF, 600);
+  document.getElementById('fup').textContent = 'updated ' + new Date().toLocaleTimeString();
+  document.getElementById('wnum').textContent = CF.toLocaleString();
+  // flash only if increased
+  if (count > prev) {
+    var el = document.getElementById('fnum');
+    el.classList.add('flash');
+    setTimeout(function() { el.classList.remove('flash'); }, 500);
+  }
+  buildUrl();
+}
+
+function startPoll() {
+  if (pollTimer) clearInterval(pollTimer);
+  if (POLLSECS === 0 || !CU) return;
+  pollTimer = setInterval(function() {
+    fetchFollowersOnly(CU).then(updateFollowersDisplay).catch(function() {});
+  }, POLLSECS * 1000);
+}
+
+function setPoll(secs, btn) {
+  POLLSECS = secs;
+  document.querySelectorAll('.pbtn').forEach(function(b) { b.classList.remove('on'); });
+  btn.classList.add('on');
+  startPoll();
+}
+
+// ── SEARCH
+function go(user) {
+  if (!user) return;
+  user = user.trim().toLowerCase().replace(/^@/, '');
+  if (!user) return;
+  CU = user;
+  CF = 0;
+  saveR(user);
+
+  var sec = document.getElementById('stats');
+  var er = document.getElementById('err');
+  sec.classList.remove('on');
+  er.classList.remove('on');
+
+  ['fnum','sv1','sv2','sv3','sv4'].forEach(function(id) {
+    document.getElementById(id).textContent = '...';
+  });
+  document.getElementById('pname').textContent = user;
+  document.getElementById('pmeta').textContent = 'kick.com/' + user;
+  document.getElementById('av').textContent = user[0].toUpperCase();
+  document.getElementById('lstatus').innerHTML = '';
+  document.getElementById('fup').textContent = 'fetching...';
+  sec.classList.add('on');
+  if (pollTimer) clearInterval(pollTimer);
+
+  fetchKick(user).then(function(d) {
+    render(d);
+    startPoll();
+  }).catch(function() {
+    sec.classList.remove('on');
+    er.textContent = 'Could not load ' + user + '. Check the username and try again.';
+    er.classList.add('on');
+  });
+}
+
+document.getElementById('sbtn').onclick = function() { go(document.getElementById('inp').value); };
+document.getElementById('inp').addEventListener('keydown', function(e) { if (e.key === 'Enter') go(e.target.value); });
+document.getElementById('rbtn').onclick = function() {
+  if (!CU) return;
+  var ic = document.getElementById('rico');
+  ic.classList.add('spin');
+  fetchKick(CU).then(render).catch(function() {}).then(function() {
+    setTimeout(function() { ic.classList.remove('spin'); }, 850);
+  });
+};
+
+// ── OVERLAY — simple, number only
+function updPrev() {
+  var font = document.getElementById('ovf').value;
+  var sz   = parseFloat(document.getElementById('ovsz').value);
+  var col  = document.getElementById('ovc').value;
+  var glow = document.getElementById('ovglow').value === '1';
+
+  document.getElementById('szv').textContent = sz + 'rem';
+
+  var n = document.getElementById('wnum');
+  n.style.fontFamily = "'" + font + "',sans-serif";
+  n.style.fontSize   = sz + 'rem';
+  n.style.color      = col;
+  n.style.textShadow = glow ? '0 0 20px ' + hA(col, 0.6) + ', 0 0 40px ' + hA(col, 0.3) : 'none';
+  n.textContent = CF > 0 ? CF.toLocaleString() : '12,345';
+  buildUrl();
+}
+
+function buildUrl() {
+  if (!CU) { document.getElementById('urld').textContent = 'Search a streamer first'; return; }
+  var base = location.href.split('?')[0];
+  var q = 'overlay=1'
+    + '&user=' + encodeURIComponent(CU)
+    + '&font=' + encodeURIComponent(document.getElementById('ovf').value)
+    + '&sz='   + document.getElementById('ovsz').value
+    + '&col='  + encodeURIComponent(document.getElementById('ovc').value)
+    + '&glow=' + document.getElementById('ovglow').value;
+  document.getElementById('urld').textContent = base + '?' + q;
+}
+
+function copyUrl() {
+  var txt = document.getElementById('urld').textContent;
+  var btn = document.getElementById('cbtn');
+  navigator.clipboard.writeText(txt).then(function() {
+    btn.textContent = 'COPIED'; btn.style.background = '#3aaf0f';
+    setTimeout(function() { btn.textContent = 'COPY'; btn.style.background = ''; }, 2000);
+  }).catch(function() {
+    var el = document.createElement('textarea');
+    el.value = txt; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); document.body.removeChild(el);
+    btn.textContent = 'COPIED';
+    setTimeout(function() { btn.textContent = 'COPY'; }, 2000);
+  });
+}
+
+function openModal()  { document.getElementById('modal').classList.add('open'); updPrev(); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
+document.querySelectorAll('#modal .cs, #modal .ci').forEach(function(el) {
+  el.addEventListener('input',  updPrev);
+  el.addEventListener('change', updPrev);
+});
+
+// ── OVERLAY MODE — just the number, transparent bg
+(function() {
+  var p = new URLSearchParams(location.search);
+  if (p.get('overlay') !== '1') {
+    drawR();
+    var u = p.get('user');
+    if (u) { document.getElementById('inp').value = u; go(u); }
+    return;
+  }
+
+  var user = p.get('user') || '';
+  var font = decodeURIComponent(p.get('font') || 'Bebas Neue');
+  var sz   = p.get('sz')  || '4';
+  var col  = decodeURIComponent(p.get('col') || '#53fc18');
+  var glow = p.get('glow') !== '0';
+
+  function ha(hex, a) {
+    if (!hex || hex.length < 7) return 'rgba(83,252,24,' + a + ')';
+    return 'rgba(' + parseInt(hex.slice(1,3),16) + ',' + parseInt(hex.slice(3,5),16) + ',' + parseInt(hex.slice(5,7),16) + ',' + a + ')';
+  }
+
+  var shadow = glow ? '0 0 20px ' + ha(col, 0.7) + ', 0 0 40px ' + ha(col, 0.35) : 'none';
+
+  var css = '*{margin:0;padding:0;box-sizing:border-box}'
+    + 'html,body{background:transparent;width:100%;height:100%;}'
+    + 'body{display:flex;align-items:center;justify-content:flex-start;padding:6px;}'
+    + '.n{font-family:"' + font + '",sans-serif;'
+    +    'font-size:' + sz + 'rem;'
+    +    'line-height:1;'
+    +    'color:' + col + ';'
+    +    'text-shadow:' + shadow + ';'
+    +    'letter-spacing:.04em;'
+    +    'white-space:nowrap;}';
+
+  document.head.innerHTML = '<meta charset="UTF-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@700&family=Rajdhani:wght@700&family=Teko:wght@600&family=Black+Ops+One&family=Russo+One&family=Press+Start+2P&display=swap" rel="stylesheet">'
+    + '<style>' + css + '</style>';
+  document.body.innerHTML = '<div class="n" id="c">...</div>';
+
+  function loadCnt() {
+    var slug = user.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    fetch('/api/kick?user=' + encodeURIComponent(slug))
+      .then(function(r) { return r.json(); })
+      .then(function(j) {
+        var el = document.getElementById('c');
+        if (el && j && typeof j.followers_count !== 'undefined') {
+          el.textContent = j.followers_count.toLocaleString();
+        }
+      })
+      .catch(function() {});
+  }
+
+  loadCnt();
+  setInterval(loadCnt, 5000);
+})();
+</script>
+</body>
+</html>
